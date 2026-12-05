@@ -238,6 +238,7 @@ function drawItem(ctx, it, opts) {
       break;
     }
     case 'sfx':
+    case 'text':
       drawSfx(ctx, it, opts);
       break;
     case 'sticker':
@@ -371,7 +372,7 @@ function drawSfx(ctx, it, opts) {
   let placeholder = false;
   if (!text) {
     if (!opts.editing) return;
-    text = 'POW!';
+    text = it.type === 'text' ? 'WORDS' : 'POW!';
     placeholder = true;
   }
   ctx.translate(it.x + it.w / 2, it.y + it.h / 2);

@@ -17,11 +17,11 @@
     '❓', '❗', '💤', '💨', '💦', '🎈', '🗡️', '🛡️'];
   const ITEM_SIZES = {
     speech: [320, 190], thought: [320, 200], shout: [340, 220],
-    caption: [420, 110], sfx: [380, 170], sticker: [170, 170],
+    caption: [420, 110], text: [560, 150], sfx: [380, 170], sticker: [170, 170],
   };
   const TEXT_TITLES = {
     speech: '💬 What do they say?', thought: '💭 What are they thinking?', shout: '🗯️ What do they shout?',
-    caption: '📜 What happens in the story?', sfx: '💥 What sound is it?',
+    caption: '📜 What happens in the story?', text: '🔤 What words?', sfx: '💥 What sound is it?',
   };
 
   // ---------- state ----------
@@ -110,6 +110,7 @@
     if (hasTail(it)) { it.tx = cx - w * 0.2; it.ty = cy + h / 2 + 110; }
     if (type === 'sfx') { it.color = '#ffeb3b'; it.rot = -8; }
     if (type === 'caption') it.color = '#fff59d';
+    if (type === 'text') it.color = '#ffeb3b';
     Object.assign(it, extra || {});
     // keep it on the page
     it.x = Math.max(10, Math.min(PAGE_W - it.w - 10, it.x));
@@ -589,7 +590,7 @@
         updateContextBar();
       });
     }
-    if (it.type === 'sfx' || it.type === 'sticker') {
+    if (it.type === 'sfx' || it.type === 'text' || it.type === 'sticker') {
       ctxButton('↺ Tilt', () => { pushUndo(); it.rot = (it.rot || 0) - 10; markDirty(); });
       ctxButton('↻ Tilt', () => { pushUndo(); it.rot = (it.rot || 0) + 10; markDirty(); });
     }

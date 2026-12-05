@@ -229,13 +229,15 @@ video.mirror { transform: scaleX(-1); }
 }
 
 /* shorter screens: two columns of tools so nothing gets cut off */
-@media (max-height: 1000px) and (min-width: 700px) {
+@media (max-height: 1100px) and (min-width: 601px) {
   .toolbox { display: grid; grid-template-columns: 1fr 1fr; align-content: start; width: 168px; }
   .toolbox hr { grid-column: 1 / -1; }
 }
-@media (max-height: 640px) {
-  .tool { font-size: 22px; }
+@media (max-height: 800px) and (min-width: 601px) {
+  .toolbox { gap: 5px; padding: 6px; }
+  .tool { font-size: 22px; padding: 3px 2px 2px; }
   .tool span { font-size: 11px; }
+  .toolbox hr { margin: 1px 0; }
 }
 
 /* smaller screens */
@@ -263,7 +265,7 @@ video.mirror { transform: scaleX(-1); }
 @media (max-width: 600px) and (orientation: portrait) {
   .workspace { flex-direction: column-reverse; }
   .toolbox {
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; width: auto;
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; width: auto;
     padding: 5px; border-right: none; border-top: 4px solid var(--ink); overflow: visible;
   }
   .toolbox hr { display: none; }

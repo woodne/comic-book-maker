@@ -1,6 +1,6 @@
 // Network first, falling back to the cache, so the app works offline
 // but always picks up new versions when online.
-const CACHE = 'comic-book-maker-v3';
+const CACHE = 'comic-book-maker-v4';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/layouts.js', 'js/storage.js', 'js/render.js',
   'js/camera.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
