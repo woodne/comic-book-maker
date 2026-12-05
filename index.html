@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Comic Book Maker</title>
+  <meta name="theme-color" content="#ff5252">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Comics">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ LIBRARY: all my comics ============ -->
+<div id="library" class="screen">
+  <header class="lib-header">
+    <h1 class="logo"><span>💥</span> Comic Book Maker</h1>
+  </header>
+  <div class="lib-actions">
+    <button id="btnNewComic" class="big-btn">➕ Make a new comic!</button>
+    <button id="btnImport" class="btn">📂 Open a backup file</button>
+    <input type="file" id="importInput" accept=".json,application/json" hidden>
+  </div>
+  <h2 class="lib-sub">My comics</h2>
+  <div id="comicList" class="comic-list"></div>
+</div>
+
+<!-- ============ EDITOR ============ -->
+<div id="editor" class="screen" hidden>
+  <header class="topbar">
+    <button id="btnHome" class="btn" title="All my comics">🏠<span>My comics</span></button>
+    <input id="titleInput" class="title-input" maxlength="60" aria-label="Comic name" placeholder="Name your comic">
+    <div class="spacer"></div>
+    <button id="btnUndo" class="btn" title="Undo">↩️<span>Undo</span></button>
+    <button id="btnRedo" class="btn" title="Redo">↪️<span>Redo</span></button>
+    <button id="btnLayout" class="btn" title="Choose the boxes on this page">🔲<span>Boxes</span></button>
+    <button id="btnRead" class="btn" title="Read my comic">📖<span>Read</span></button>
+    <button id="btnShare" class="btn" title="Save, print or back up">💾<span>Save</span></button>
+  </header>
+
+  <div class="workspace">
+    <nav class="toolbox" id="toolbox">
+      <button class="tool" data-tool="move" title="Pick and move things">🖐️<span>Move</span></button>
+      <button class="tool" data-tool="draw" title="Draw with a pen">✏️<span>Draw</span></button>
+      <button class="tool" data-tool="erase" title="Rub out drawing">🧽<span>Erase</span></button>
+      <button class="tool" data-tool="fill" title="Paint a whole box">🪣<span>Paint</span></button>
+      <hr>
+      <button class="tool add" data-add="speech" title="Speech bubble">💬<span>Talk</span></button>
+      <button class="tool add" data-add="thought" title="Thought bubble">💭<span>Think</span></button>
+      <button class="tool add" data-add="shout" title="Shout bubble">🗯️<span>Shout</span></button>
+      <button class="tool add" data-add="caption" title="Story box">📜<span>Story</span></button>
+      <button class="tool add" data-add="sfx" title="Sound effect">💥<span>Sound</span></button>
+      <button class="tool add" data-add="sticker" title="Sticker">😀<span>Sticker</span></button>
+      <hr>
+      <button class="tool add photo" id="btnCamera" title="Take a photo">📷<span>Camera</span></button>
+      <button class="tool add photo" id="btnPicture" title="Add a picture">🖼️<span>Picture</span></button>
+    </nav>
+
+    <main class="stage">
+      <div id="contextBar" class="context-bar"></div>
+      <div id="canvasWrap" class="canvas-wrap"><canvas id="pageCanvas"></canvas></div>
+    </main>
+  </div>
+
+  <footer class="pages-bar"><div id="pageStrip" class="page-strip"></div></footer>
+</div>
+
+<!-- hidden file pickers -->
+<input type="file" id="pictureInput" accept="image/*" hidden>
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+
+<!-- ============ MODALS ============ -->
+<div class="modal" id="layoutModal" hidden>
+  <div class="modal-box">
+    <h2>Pick your boxes!</h2>
+    <div id="layoutGrid" class="layout-grid"></div>
+    <div class="row"><div class="spacer"></div><button class="btn modal-close">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="textModal" hidden>
+  <div class="modal-box">
+    <h2 id="textModalTitle">What do they say?</h2>
+    <textarea id="textInput" rows="3" placeholder="Type here..."></textarea>
+    <div class="row">
+      <button id="btnMic" class="btn">🎤<span>Say it</span></button>
+      <div class="spacer"></div>
+      <button class="btn modal-close">Cancel</button>
+      <button id="btnTextOk" class="big-btn">✅ Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="sfxModal" hidden>
+  <div class="modal-box">
+    <h2>Pick a sound!</h2>
+    <div id="sfxGrid" class="word-grid"></div>
+    <div class="row">
+      <input id="sfxCustom" class="text-field" maxlength="30" placeholder="Or type your own...">
+      <button id="btnSfxCustom" class="big-btn">✅ Add</button>
+    </div>
+    <div class="row"><div class="spacer"></div><button class="btn modal-close">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="stickerModal" hidden>
+  <div class="modal-box">
+    <h2>Pick a sticker!</h2>
+    <div id="stickerGrid" class="sticker-grid"></div>
+    <div class="row"><div class="spacer"></div><button class="btn modal-close">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="saveModal" hidden>
+  <div class="modal-box">
+    <h2>Save my comic</h2>
+    <p class="note">Your comic saves by itself while you work. ✨</p>
+    <div class="save-options">
+      <button id="btnSavePng" class="big-btn">🖼️ Save this page as a picture</button>
+      <button id="btnPrint" class="big-btn">🖨️ Print my comic</button>
+      <button id="btnBackup" class="btn">📦 Make a backup file</button>
+    </div>
+    <div class="row"><div class="spacer"></div><button class="btn modal-close">Close</button></div>
+  </div>
+</div>
+
+<div class="modal camera-modal" id="cameraModal" hidden>
+  <div class="modal-box camera-box">
+    <div id="camLive" class="cam-view">
+      <div class="cam-frame">
+        <video id="camVideo" playsinline muted autoplay></video>
+        <div id="camCount" class="cam-count" hidden>3</div>
+        <div id="camFlash" class="cam-flash"></div>
+      </div>
+      <div class="row cam-buttons">
+        <button class="btn cam-close">✖<span>Close</span></button>
+        <button id="camFlip" class="btn">🔄<span>Flip</span></button>
+        <button id="camTimer" class="btn">⏱️<span>Timer off</span></button>
+        <button id="camSnap" class="snap-btn" title="Take the photo">📸</button>
+      </div>
+    </div>
+    <div id="camShot" class="cam-view" hidden>
+      <div class="cam-frame"><img id="camShotImg" alt="Your photo"></div>
+      <div class="row cam-buttons">
+        <button id="camRetake" class="btn">🔄<span>Try again</span></button>
+        <div class="spacer"></div>
+        <button id="camUse" class="big-btn">✅ Use it!</button>
+      </div>
+    </div>
+    <div id="camError" class="cam-view" hidden>
+      <h2>📷 Oops! The camera didn't open.</h2>
+      <p class="note">A grown-up may need to allow the camera for this page. Or you can use the camera app instead:</p>
+      <div class="row cam-buttons">
+        <button class="btn cam-close">✖<span>Close</span></button>
+        <div class="spacer"></div>
+        <button id="camFallback" class="big-btn">📷 Use the camera app</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal read-modal" id="readModal" hidden>
+  <canvas id="readCanvas"></canvas>
+  <button id="readPrev" class="read-nav prev" title="Back">◀</button>
+  <button id="readNext" class="read-nav next" title="Next">▶</button>
+  <button id="readClose" class="btn read-close">✖<span>Close</span></button>
+  <div id="readCounter" class="read-counter"></div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="printArea"></div>
+
+<script src="js/layouts.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/render.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

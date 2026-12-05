@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#ff5252"/>
+  <polygon fill="#ffd600" stroke="#151515" stroke-width="14" stroke-linejoin="round"
+    points="256,40 300,150 410,92 360,200 470,236 362,282 420,392 300,336 268,460 222,340 110,420 156,300 42,262 152,214 96,104 210,154"/>
+  <text x="256" y="300" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="120"
+    fill="#ffffff" stroke="#151515" stroke-width="10" paint-order="stroke">POW!</text>
+</svg>
