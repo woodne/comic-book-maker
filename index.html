@@ -63,7 +63,16 @@
 
     <main class="stage">
       <div id="contextBar" class="context-bar"></div>
-      <div id="canvasWrap" class="canvas-wrap"><canvas id="pageCanvas"></canvas></div>
+      <div id="canvasWrap" class="canvas-wrap">
+        <canvas id="pageCanvas"></canvas>
+        <div id="focusBar" class="focus-bar" hidden>
+          <button id="focusExit" class="btn">⬅<span>Whole page</span></button>
+          <div class="spacer"></div>
+          <button id="focusPrev" class="btn" title="Previous box">◀</button>
+          <span id="focusLabel" class="focus-label"></span>
+          <button id="focusNext" class="btn" title="Next box">▶</button>
+        </div>
+      </div>
     </main>
   </div>
 

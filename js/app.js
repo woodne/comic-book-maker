@@ -32,10 +32,13 @@
     color: '#151515',
     size: 12,
     selection: null, // {kind:'item', id} | {kind:'panel', index}
+    focus: null, // index of the box shown full screen, or null for the whole page
     undo: [],
     redo: [],
   };
-  const view = { scale: 0.5, dpr: 1 };
+  // The part of the page on screen (in page units) and how big it is drawn.
+  const view = { scale: 0.5, dpr: 1, ox: 0, oy: 0, w: PAGE_W, h: PAGE_H };
+  const FOCUS_MARGIN = 30;
   let drag = null;
   let lastTap = { id: null, t: 0 };
   let pendingPanel = -1;
@@ -143,6 +146,8 @@
     state.comic.pages = s.pages;
     state.pageIndex = Math.min(s.pageIndex, s.pages.length - 1);
     state.selection = null;
+    if (state.focus != null && !curPage().panels[state.focus]) state.focus = null;
+    layoutCanvas();
     renderPageStrip();
     updateContextBar();
     markDirty();
@@ -226,21 +231,56 @@
     const k = view.scale * view.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.setTransform(k, 0, 0, k, -view.ox * k, -view.oy * k);
     const showSel = state.tool === 'move' ? state.selection : null;
-    renderPage(ctx, curPage(), { selection: showSel, px: 1 / view.scale, editing: true });
+    const page = curPage();
+    renderPage(ctx, page, { selection: showSel, px: 1 / view.scale, editing: true });
+    const fp = focusPanel();
+    if (fp) {
+      // fade everything outside the box being worked on
+      ctx.save();
+      roundRectPath(ctx, fp.x - 4, fp.y - 4, fp.w + 8, fp.h + 8, 10);
+      ctx.rect(view.ox, view.oy, view.w, view.h);
+      ctx.fillStyle = 'rgba(251, 233, 198, 0.75)';
+      ctx.fill('evenodd');
+      ctx.restore();
+    }
+  }
+
+  function focusPanel() {
+    if (state.focus == null || !state.comic) return null;
+    return curPage().panels[state.focus] || null;
   }
 
   function layoutCanvas() {
-    const w = canvasWrap.clientWidth - 24, h = canvasWrap.clientHeight - 24;
+    const fp = focusPanel();
+    // the focus bar takes 58px at the top of the canvas area
+    const w = canvasWrap.clientWidth - 24, h = canvasWrap.clientHeight - 24 - (fp ? 58 : 0);
     if (w <= 0 || h <= 0) return;
-    const s = Math.max(0.05, Math.min(w / PAGE_W, h / PAGE_H));
+    if (fp) {
+      view.ox = Math.max(0, fp.x - FOCUS_MARGIN);
+      view.oy = Math.max(0, fp.y - FOCUS_MARGIN);
+      view.w = Math.min(PAGE_W, fp.x + fp.w + FOCUS_MARGIN) - view.ox;
+      view.h = Math.min(PAGE_H, fp.y + fp.h + FOCUS_MARGIN) - view.oy;
+    } else {
+      view.ox = 0; view.oy = 0; view.w = PAGE_W; view.h = PAGE_H;
+    }
+    const s = Math.max(0.05, Math.min(w / view.w, h / view.h));
     view.scale = s;
-    view.dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.style.width = Math.round(PAGE_W * s) + 'px';
-    canvas.style.height = Math.round(PAGE_H * s) + 'px';
-    canvas.width = Math.round(PAGE_W * s * view.dpr);
-    canvas.height = Math.round(PAGE_H * s * view.dpr);
+    // keep the drawing buffer a sensible size when a small box is blown up
+    view.dpr = Math.min(window.devicePixelRatio || 1, 3, 4096 / (Math.max(view.w, view.h) * s));
+    canvas.style.width = Math.round(view.w * s) + 'px';
+    canvas.style.height = Math.round(view.h * s) + 'px';
+    canvas.width = Math.round(view.w * s * view.dpr);
+    canvas.height = Math.round(view.h * s * view.dpr);
+    canvasWrap.classList.toggle('focused', !!fp);
+    $('#focusBar').hidden = !fp;
+    if (fp) {
+      const n = curPage().panels.length;
+      $('#focusPrev').disabled = state.focus <= 0;
+      $('#focusNext').disabled = state.focus >= n - 1;
+      $('#focusLabel').textContent = `Box ${state.focus + 1} / ${n}`;
+    }
     renderMain();
   }
   new ResizeObserver(layoutCanvas).observe(canvasWrap);
@@ -250,7 +290,7 @@
   // ---------- hit testing ----------
   function toPage(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * PAGE_W, y: ((e.clientY - r.top) / r.height) * PAGE_H };
+    return { x: view.ox + ((e.clientX - r.left) / r.width) * view.w, y: view.oy + ((e.clientY - r.top) / r.height) * view.h };
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -302,9 +342,13 @@
       drag = { kind: 'item', id: it.id, pid: e.pointerId, start: p, orig: { x: it.x, y: it.y, tx: it.tx, ty: it.ty } };
       return;
     }
-    lastTap = { id: null, t: 0 };
-
     const pi = panelAt(p);
+    const tapId = pi >= 0 ? 'panel-' + pi : null;
+    const nowT = performance.now();
+    const panelDouble = tapId && lastTap.id === tapId && nowT - lastTap.t < 450;
+    lastTap = { id: tapId, t: nowT };
+    if (panelDouble && state.focus !== pi) { enterFocus(pi); return; }
+
     if (pi >= 0) {
       select({ kind: 'panel', index: pi });
       const img = page.panels[pi].img;
@@ -447,6 +491,26 @@
     markDirty();
   }
 
+  // ---------- full-screen box ----------
+  function enterFocus(i) {
+    if (!curPage().panels[i]) return;
+    state.focus = i;
+    if (state.tool === 'move') state.selection = { kind: 'panel', index: i };
+    updateContextBar();
+    layoutCanvas();
+  }
+
+  function exitFocus() {
+    if (state.focus == null) return;
+    state.focus = null;
+    updateContextBar();
+    layoutCanvas();
+  }
+
+  $('#focusExit').addEventListener('click', exitFocus);
+  $('#focusPrev').addEventListener('click', () => enterFocus(state.focus - 1));
+  $('#focusNext').addEventListener('click', () => enterFocus(state.focus + 1));
+
   // ---------- tools & selection ----------
   function setTool(t) {
     state.tool = t;
@@ -469,6 +533,8 @@
   function placementCenter() {
     const page = curPage();
     const sel = state.selection;
+    const fp = focusPanel();
+    if (fp) return { x: fp.x + fp.w / 2, y: fp.y + fp.h * 0.35 };
     if (sel && sel.kind === 'panel' && page.panels[sel.index]) {
       const p = page.panels[sel.index];
       return { x: p.x + p.w / 2, y: p.y + p.h * 0.35 };
@@ -527,7 +593,6 @@
     const page = curPage();
 
     if (t === 'draw' || t === 'erase' || t === 'fill') {
-      if (t !== 'erase') ctxPalette(state.color, (c) => { state.color = c; updateContextBar(); });
       if (t !== 'fill') {
         const sizes = el('div', 'sizes');
         SIZES.forEach((s) => {
@@ -538,6 +603,9 @@
           sizes.appendChild(b);
         });
         contextBar.appendChild(sizes);
+      }
+      if (t !== 'erase') ctxPalette(state.color, (c) => { state.color = c; updateContextBar(); });
+      if (t !== 'fill') {
         if (page.drawing) {
           ctxButton('🧹 Clear all drawing', () => {
             if (!confirm('Rub out ALL the drawing on this page?')) return;
@@ -562,6 +630,7 @@
     if (sel.kind === 'panel') {
       const panel = page.panels[sel.index];
       if (!panel) return;
+      if (state.focus !== sel.index) ctxButton('⛶ Make it big', () => enterFocus(sel.index), 'btn small focus-btn');
       ctxButton('📷 Take photo', () => startCamera(sel.index));
       ctxButton('🖼️ Add picture', () => startPicture(sel.index));
       if (panel.img) {
@@ -581,6 +650,7 @@
     const it = selItem();
     if (!it) return;
     if (it.type !== 'sticker') ctxButton('✏️ Change words', () => openTextEditor(it));
+    ctxButton('🗑️ Delete', deleteSelected, 'btn small danger');
     if (it.type === 'sticker') ctxButton('🔁 Swap sticker', () => { swapStickerId = it.id; openModal('#stickerModal'); });
     if (it.type !== 'sticker') {
       ctxPalette(it.color || (it.type === 'caption' ? '#fff59d' : '#ffffff'), (c) => {
@@ -607,7 +677,6 @@
       select({ kind: 'item', id: copy.id });
       markDirty();
     });
-    ctxButton('🗑️ Delete', deleteSelected, 'btn small danger');
   }
 
   function deleteSelected() {
@@ -720,6 +789,7 @@
   function targetPanel() {
     const page = curPage();
     const sel = state.selection;
+    if (focusPanel()) return state.focus;
     if (sel && sel.kind === 'panel' && page.panels[sel.index]) return sel.index;
     if (!page.panels.length) {
       toast('This page has no boxes! Tap 🔲 Boxes to add some.');
@@ -816,6 +886,7 @@
     }));
     page.layout = id;
     state.selection = null;
+    if (state.focus != null) { state.focus = null; layoutCanvas(); }
     updateContextBar();
     markDirty();
     if (lost) toast('Some pictures did not fit. Tap ↩️ Undo to get them back!');
@@ -881,6 +952,7 @@
   function goToPage(i) {
     state.pageIndex = Math.max(0, Math.min(state.comic.pages.length - 1, i));
     state.selection = null;
+    if (state.focus != null) { state.focus = null; layoutCanvas(); }
     renderPageStrip();
     updateContextBar();
     requestRender();
@@ -1007,6 +1079,7 @@
       if (e.key === 'Escape') closeModal('#readModal');
       return;
     }
+    if (e.key === 'Escape' && state.focus != null && $$('.modal').every((m) => m.hidden)) { exitFocus(); return; }
     if (e.key === 'Escape') { $$('.modal').forEach((m) => { if (m.id !== 'cameraModal') m.hidden = true; }); return; }
     if (typing || $$('.modal').some((m) => !m.hidden)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -1084,6 +1157,7 @@
     state.comic = normalizeComic(comic);
     state.pageIndex = 0;
     state.selection = null;
+    state.focus = null;
     state.undo = [];
     state.redo = [];
     $('#library').hidden = true;

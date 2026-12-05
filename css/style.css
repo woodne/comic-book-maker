@@ -113,6 +113,16 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   background-image: radial-gradient(#e7cf9f 2px, transparent 2px);
   background-size: 22px 22px;
 }
+.canvas-wrap { position: relative; }
+.canvas-wrap.focused { padding-top: 58px; }
+.focus-bar {
+  position: absolute; top: 8px; left: 10px; right: 10px; display: flex; align-items: center; gap: 8px; z-index: 2;
+}
+.focus-bar .btn { background: var(--yellow); }
+.focus-label {
+  font-weight: bold; font-size: 16px; background: #fff; border: 3px solid var(--ink); border-radius: 20px; padding: 4px 12px;
+}
+.btn.focus-btn { background: var(--yellow); }
 #pageCanvas {
   background: #fff; touch-action: none; display: block;
   box-shadow: 0 0 0 4px var(--ink), 10px 10px 0 4px rgba(0, 0, 0, 0.25);
@@ -246,6 +256,11 @@ video.mirror { transform: scaleX(-1); }
   .title-input { font-size: 18px; }
 }
 @media (max-width: 600px) {
+  /* one swipeable row of options so the comic gets the space */
+  .context-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .context-bar > * { flex: none; }
+  .context-bar .palette { flex-wrap: nowrap; }
+  .context-bar .hint { white-space: normal; flex: 1 1 auto; }
   .topbar { gap: 5px; padding: 6px; }
   .topbar .btn { min-height: 42px; padding: 5px 7px; font-size: 17px; border-width: 2px; box-shadow: 0 3px 0 var(--ink); }
   .title-input { font-size: 16px; padding: 6px 8px; border-width: 2px; }
