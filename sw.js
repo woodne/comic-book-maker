@@ -1,6 +1,7 @@
 // Network first, falling back to the cache, so the app works offline
 // but always picks up new versions when online.
-const CACHE = 'comic-book-maker-v4';
+// The publish workflow replaces 'dev' with the version being published.
+const CACHE = 'comic-book-maker-dev';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/layouts.js', 'js/storage.js', 'js/render.js',
   'js/camera.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
@@ -8,7 +9,8 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
+  // cache: 'reload' skips the browser's HTTP cache so the offline copy is current.
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -28,6 +30,6 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
