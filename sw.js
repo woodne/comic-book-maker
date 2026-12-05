@@ -1,6 +1,6 @@
 // Network first, falling back to the cache, so the app works offline
 // but always picks up new versions when online.
-const CACHE = 'comic-book-maker-v2';
+const CACHE = 'comic-book-maker-v3';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/layouts.js', 'js/storage.js', 'js/render.js',
   'js/camera.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
@@ -19,8 +19,10 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // 'no-cache' asks the server whether the file changed (skipping the browser's
+  // HTTP cache), so a new version shows up right away instead of minutes later.
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));

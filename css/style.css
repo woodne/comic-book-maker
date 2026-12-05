@@ -259,6 +259,29 @@ video.mirror { transform: scaleX(-1); }
   .tool span { font-size: 11px; }
 }
 
+/* phones held upright: tools become a bar along the bottom so nothing needs scrolling */
+@media (max-width: 600px) and (orientation: portrait) {
+  .workspace { flex-direction: column-reverse; }
+  .toolbox {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; width: auto;
+    padding: 5px; border-right: none; border-top: 4px solid var(--ink); overflow: visible;
+  }
+  .toolbox hr { display: none; }
+  .tool { font-size: 21px; padding: 3px 0 2px; border-width: 2px; border-radius: 10px; box-shadow: 0 2px 0 var(--ink); }
+  .tool span { font-size: 10px; }
+  .context-bar { min-height: 52px; padding: 5px 8px; gap: 5px; }
+  .context-bar .hint { font-size: 15px; }
+  .swatch { width: 30px; height: 30px; border-width: 2px; }
+  .size-btn { width: 44px; height: 44px; }
+  .pages-bar { padding: 5px 8px; padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  .page-strip { align-items: center; gap: 8px; }
+  .thumb { display: flex; align-items: center; gap: 4px; }
+  .thumb canvas { width: 40px; height: 56px; }
+  .thumb:not(.active) { margin-bottom: 0; }
+  .thumb-tools { margin-top: 0; }
+  .add-page { width: 56px; height: 56px; margin-bottom: 0; font-size: 20px; }
+}
+
 /* printing: only the comic pages */
 #printArea { display: none; }
 @media print {
